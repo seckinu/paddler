@@ -35,7 +35,7 @@ pub enum Segment {
     Stress(bool),
     SecondaryStress(bool),
     Syllable(bool),
-    Set(Vec<Segment>),
+    Set(Vec<(Segment, usize)>),
 }
 
 impl Segment {
@@ -79,7 +79,7 @@ impl Display for Segment {
             }
             Segment::Set(segments) => {
                 f.write_str("Set: { ")?;
-                f.write_str(&segments.iter().map(|s| s.to_string()).join(", "))?;
+                f.write_str(&segments.iter().map(|(s, _len)| s.to_string()).join(", "))?;
                 f.write_str("}")?;
             }
         };
@@ -145,7 +145,7 @@ impl Segment {
             }
 
             (Segment::Set(segments), s2) if !s2.is_skippable() => {
-                let mut results = segments.iter().map(|s| s.matches(s2));
+                let mut results = segments.iter().map(|(s, _len)| s.matches(s2));
 
                 if results.any(|result| result == SegmentMatchResult::Match) {
                     SegmentMatchResult::Match
@@ -184,23 +184,23 @@ impl Segment {
 
     pub fn parse(
         iter: &mut Peekable<impl Iterator<Item = char>>,
-    ) -> Result<Option<Self>, SegmentError> {
+    ) -> Result<Option<(Self, usize)>, SegmentError> {
         let Some(peek) = iter.peek() else {
             return Ok(None);
         };
 
         if matches!(peek, 'ˈ' | '\'') {
             iter.next();
-            Ok(Some(Segment::Stress(false)))
+            Ok(Some((Segment::Stress(false), 1)))
         } else if matches!(peek, '.') {
             iter.next();
-            Ok(Some(Segment::Syllable(false)))
+            Ok(Some((Segment::Syllable(false), 1)))
         } else if matches!(peek, '_') {
             iter.next();
-            Ok(Some(Segment::Any))
+            Ok(Some((Segment::Any, 1)))
         } else if matches!(peek, 'ˌ') {
             iter.next();
-            Ok(Some(Segment::SecondaryStress(false)))
+            Ok(Some((Segment::SecondaryStress(false), 1)))
         } else if matches!(peek, '~') {
             iter.next();
 
@@ -209,11 +209,11 @@ impl Segment {
             };
 
             return if matches!(inner_peek, 'ˈ' | '\'') {
-                Ok(Some(Segment::Stress(true)))
+                Ok(Some((Segment::Stress(true), 1)))
             } else if matches!(inner_peek, '.') {
-                Ok(Some(Segment::Syllable(true)))
+                Ok(Some((Segment::Syllable(true), 1)))
             } else if matches!(inner_peek, 'ˌ') {
-                Ok(Some(Segment::SecondaryStress(true)))
+                Ok(Some((Segment::SecondaryStress(true), 1)))
             } else {
                 Err(SegmentError::SyntaxError)
             };
@@ -235,7 +235,10 @@ impl Segment {
             let features = FeatureSet::from_str(&features_str)
                 .map_err(|_| SegmentError::NoMatchingIPASymbol(features_str.clone()))?;
 
-            Ok(Some(Segment::FeatureSet(features)))
+            Ok(Some((
+                Segment::FeatureSet(features),
+                features_str.chars().count() + 1,
+            )))
         } else if matches!(peek, '{') {
             iter.next();
 
@@ -265,7 +268,7 @@ impl Segment {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
 
-            Ok(Some(Self::Set(segments)))
+            Ok(Some((Segment::Set(segments), source.chars().count() + 1)))
         } else {
             let mut modifiers: ModifierSet = Default::default();
             let mut possible_ipa_symbol = String::with_capacity(4);
@@ -294,7 +297,7 @@ impl Segment {
                             // beginning of symbol, no matches -> 0 from start
                             // continuation of a symbol, more than 1 matches to 0
 
-                            if possible_ipa_symbol.len() == 1 {
+                            if possible_ipa_symbol.chars().count() == 1 {
                                 // might also be a pre-modifier
                                 if let Some(modifier) = Modifier::from_char(*c)
                                     && modifier.is_pre()
@@ -307,6 +310,12 @@ impl Segment {
                                     continue;
                                 }
 
+                                iter.next();
+                                while let Some(ch) = iter.peek()
+                                    && let Some(_modifier) = Modifier::from_char(*ch)
+                                {
+                                    iter.next();
+                                }
                                 return Err(SegmentError::NoMatchingIPASymbol(possible_ipa_symbol));
                             } else {
                                 possible_ipa_symbol.pop();
@@ -342,6 +351,13 @@ impl Segment {
                                         iter.next();
                                         continue;
                                     } else {
+                                        iter.next();
+                                        while let Some(ch) = iter.peek()
+                                            && let Some(_modifier) = Modifier::from_char(*ch)
+                                        {
+                                            iter.next();
+                                        }
+
                                         return Err(SegmentError::NoMatchingIPASymbol(
                                             possible_ipa_symbol,
                                         ));
@@ -382,13 +398,16 @@ impl Segment {
                 modifiers,
             );
 
-            Ok(Some(Segment::IPA(ipa)))
+            Ok(Some((
+                Segment::IPA(ipa),
+                possible_ipa_symbol.chars().count() + modifiers.iter().filter(|b| **b).count(),
+            )))
         }
     }
 
-    pub fn parse_all(input: &str) -> Result<Vec<Self>, SegmentError> {
+    pub fn parse_all(input: &str) -> Result<Vec<(Segment, usize)>, SegmentError> {
         let mut iter = input.chars().peekable();
-        let mut segments: Vec<Segment> = Default::default();
+        let mut segments: Vec<(Segment, usize)> = Default::default();
         while let Some(_) = iter.peek() {
             let segment = Segment::parse(&mut iter)?;
             match segment {

@@ -1,9 +1,15 @@
 use std::fmt::Display;
 
-#[derive(Debug, Clone, PartialEq, Eq, Ord, Copy)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word<'a> {
     pub orthography: &'a str,
     pub surface: &'a str,
+}
+
+impl<'a> Ord for Word<'a> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.orthography.cmp(&other.orthography)
+    }
 }
 
 impl<'a> PartialOrd for Word<'a> {

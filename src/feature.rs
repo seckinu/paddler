@@ -4,11 +4,11 @@ use std::{
     str::FromStr,
 };
 
-use strum_macros::FromRepr;
+use strum_macros::{EnumIter, FromRepr};
 
 use crate::modifier::{Modifier, ModifierSet};
 
-#[derive(Debug, PartialEq, Eq, Copy, Clone, Hash, FromRepr)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, Hash, FromRepr, EnumIter)]
 pub enum Feature {
     Syllabic,
     Sonorant,
@@ -125,7 +125,7 @@ impl Feature {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Copy, Clone)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, Hash, EnumIter)]
 pub enum FeatureState {
     Positive,
     Negative,

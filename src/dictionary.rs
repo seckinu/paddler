@@ -1,7 +1,7 @@
 use std::{error::Error, path::PathBuf};
 
 use crate::{
-    pattern::{PaddlerMatchResult, Pattern},
+    pattern::{PaddlerMatchResult, Pattern, PatternMatches},
     word::Word,
 };
 
@@ -57,8 +57,6 @@ impl<'a> Dictionary<'a> {
             .filter_map(|word| pattern.matches(word.surface, strict).map(|m| (word, m)))
             .map(map_op)
             .collect()
-
-        // matches
     }
 
     #[cfg(feature = "rayon")]

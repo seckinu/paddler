@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .pattern
             .segments
             .iter()
-            .map(|segment| format!("{segment}"))
+            .map(|(segment, _len)| format!("{segment}"))
             .collect::<Vec<_>>()
             .join(", ");
 
@@ -59,21 +59,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writer.flush()?;
     } else {
         for (word, PaddlerMatchResult(segments, range)) in matches {
+            let start = segments[..range.start]
+                .iter()
+                .map(|(_, len)| *len)
+                .sum::<usize>();
+            let len = segments[range].iter().map(|(_, len)| *len).sum::<usize>();
+
             println!(
                 "{}, {} \x1b[31m{}\x1b[0m {}",
                 word.orthography,
-                segments[..range.start]
+                word.surface.chars().collect::<Vec<char>>()[..start]
                     .iter()
-                    .filter_map(|segment| segment.surface_form())
-                    .join(""),
-                segments[range.clone()]
+                    .collect::<String>(),
+                word.surface.chars().collect::<Vec<char>>()[start..start + len]
                     .iter()
-                    .filter_map(|segment| segment.surface_form())
                     .join(" "),
-                segments[range.end..]
+                word.surface.chars().collect::<Vec<char>>()[start + len..]
                     .iter()
-                    .filter_map(|segment| segment.surface_form())
-                    .join("")
+                    .collect::<String>(),
             );
         }
     }
