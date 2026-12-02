@@ -159,14 +159,10 @@ impl Display for FeatureSet {
             .iter()
             .enumerate()
             .filter_map(|(idx, state)| {
-                if matches!(state, FeatureState::Neutral) {
-                    return None;
-                }
-
                 let sign: &str = match state {
                     FeatureState::Positive => "+",
                     FeatureState::Negative => "-",
-                    FeatureState::Neutral => unreachable!(),
+                    FeatureState::Neutral => return None,
                 };
 
                 let feature: Feature = Feature::from_repr(idx)?;
@@ -233,9 +229,10 @@ impl FeatureSet {
             match (other_state, self_state) {
                 (FeatureState::Neutral, _) => true,
                 (FeatureState::Positive, FeatureState::Positive) => true,
-                (FeatureState::Negative, FeatureState::Negative | FeatureState::Neutral) => true,
-                (FeatureState::Positive, _) => false,
+                (FeatureState::Negative, FeatureState::Negative) => true,
+                (FeatureState::Positive, FeatureState::Negative) => false,
                 (FeatureState::Negative, FeatureState::Positive) => false,
+                (FeatureState::Positive | FeatureState::Negative, FeatureState::Neutral) => false,
             }
         })
     }
