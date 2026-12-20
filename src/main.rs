@@ -1,5 +1,4 @@
 use clap::Parser;
-use itertools::Itertools;
 use paddler::{
     dictionary::Dictionary,
     pattern::{PaddlerMatchResult, Pattern},
@@ -73,7 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .collect::<String>(),
                 word.surface.chars().collect::<Vec<char>>()[start..start + len]
                     .iter()
-                    .join(" "),
+                    .collect::<String>(),
                 word.surface.chars().collect::<Vec<char>>()[start + len..]
                     .iter()
                     .collect::<String>(),

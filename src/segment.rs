@@ -283,6 +283,7 @@ impl Segment {
                 }
 
                 if *c == '\u{361}' {
+                    possible_ipa_symbol.push(*c);
                     iter.next();
                     continue;
                 }
