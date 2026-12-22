@@ -51,8 +51,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let file = File::create_new(out_file)?;
         let mut writer = BufWriter::new(file);
 
-        for (word, _) in matches {
-            writeln!(writer, "{}", word)?;
+        for (word, PaddlerMatchResult(segments, range)) in matches {
+            let start = segments[..range.start]
+                .iter()
+                .map(|(_, len)| *len)
+                .sum::<usize>();
+            let len = segments[range].iter().map(|(_, len)| *len).sum::<usize>();
+
+            writeln!(
+                writer,
+                "{}, {} {} {}",
+                word.orthography,
+                word.surface.chars().collect::<Vec<char>>()[..start]
+                    .iter()
+                    .collect::<String>(),
+                word.surface.chars().collect::<Vec<char>>()[start..start + len]
+                    .iter()
+                    .collect::<String>(),
+                word.surface.chars().collect::<Vec<char>>()[start + len..]
+                    .iter()
+                    .collect::<String>(),
+            )?;
         }
 
         writer.flush()?;
