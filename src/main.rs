@@ -60,7 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             writeln!(
                 writer,
-                "{}, {} {} {}",
+                "{}\t{} {} {}",
                 word.orthography,
                 word.surface.chars().collect::<Vec<char>>()[..start]
                     .iter()
@@ -84,7 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let len = segments[range].iter().map(|(_, len)| *len).sum::<usize>();
 
             println!(
-                "{}, {} \x1b[31m{}\x1b[0m {}",
+                "{}\t{} \x1b[31m{}\x1b[0m {}",
                 word.orthography,
                 word.surface.chars().collect::<Vec<char>>()[..start]
                     .iter()
