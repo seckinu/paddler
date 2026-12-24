@@ -10,7 +10,7 @@ use crate::{
     modifier::{Modifier, ModifierSet},
 };
 
-#[derive(Debug, PartialEq, Eq, Error)]
+#[derive(Debug, PartialEq, Eq, Error, Hash, Clone)]
 pub enum SegmentError {
     #[error("No matching IPA symbol found: {0}")]
     NoMatchingIPASymbol(String),
